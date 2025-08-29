@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Analytics Dashboardy</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.zingchart.com/zingchart.min.js"></script>
+  </head>
+  <body>
+    <h1>Analytics Dashboard</h1>
+    <p>Visualizing keyboard interaction data collected from user sessions</p>
+
+    <nav>
+      <a href="/">Back to Data Collection</a></br>
+      <button onclick="refreshData()">Refresh Data</button>
+    </nav>
+
+    <div id="stats">
+      <div>Total Key Events: <span id="totalEvents">-</span></div>
+      <div>Unique Keys Pressed: <span id="uniqueKeys">-</span></div>
+      <div>Most Pressed Key: <span id="mostPressed">-</span></div>
+    </div>
+
+    <h2>Most Frequently Pressed Keys</h2>
+    <div id="barChart" style="height: 400px; width: 100%"></div>
+
+    <h2>Key Frequency Distribution</h2>
+    <div id="pieChart" style="height: 400px; width: 100%"></div>
+
+    <script>
+        let keyFrequency = null;
+
+        async function fetchData(){
+            const response = await fetch("/analytics");
+            const result = await response.json();
+
+            if (response.ok){
+                keyFrequency = result.data;
+                updateStats();
+                renderCharts();
+            }
+        }
+
+        function updateStats(){
+            document.getElementById('totalEvents').textContent = keyFrequency.total_events;
+            document.getElementById('uniqueKeys').textContent = keyFrequency.labels.length;
+            document.getElementById('mostPressed').textContent = keyFrequency.labels[0];
+        }
+
+        function renderCharts(){
+            let barConfig = {
+                type: 'bar',
+                title: {
+                    text: "Top 20 Key frequency"
+                },
+                series: [{
+                    values: keyFrequency.values
+                }],
+                scaleX:{
+                    labels: keyFrequency.labels,
+                    label: {
+                        text: "Keys"
+                    }
+                },
+                scaleY: {
+                    label: {
+                        text: "Frequency"
+                    }
+                }
+            }
+
+            zingchart.render({
+                id: "barChart",
+                data: barConfig,
+                height: 400,
+                width: "100%"
+            })
+
+            let pieData = keyFrequency.labels.map((label, index) => ({
+                text: label,
+                values: [keyFrequency.values[index]]
+            }));
+
+            let pieConfig = {
+                type: "pie",
+                title:{
+                    text: "Key Frequency Distribution"
+                },
+                series: pieData,
+                plot: {
+                    valueBox: {
+                        text: "%t: %v (%npv%)",
+                        fontSize: 8
+                    }
+                }
+            }
+
+            zingchart.render({
+                id: "pieChart",
+                data: pieConfig,
+                height: 400,
+                width: "100%"
+            })
+
+        }
+
+        function refreshData(){
+            document.getElementById('totalEvents').textContent = "-";
+            document.getElementById('uniqueKeys').textContent = "-";
+            document.getElementById('mostPressed').textContent = "-";
+
+            fetchData();
+        }
+
+        document.addEventListener("DOMContentLoaded", function(){
+            fetchData();
+        });
+
+
+    </script>
+  </body>
+</html>
